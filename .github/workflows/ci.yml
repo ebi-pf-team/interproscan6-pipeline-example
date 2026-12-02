@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"   # every Monday: also test against InterProScan's main branch
+  workflow_dispatch:
+
+env:
+  NXF_VER: "25.10.4"
+  NXF_ANSI_LOG: "false"
+  # Pin the InterPro release and skip InterProScan's version compatibility check, which downloads
+  # versions.json from the EMBL-EBI FTP site (or the Globus mirror). Those requests can fail from
+  # GitHub's runners. With analyses that need no data, the runs then don't use the download sites.
+  INTERPRO_RELEASE: "111.0"
+
+jobs:
+  example-1:
+    name: Example 1 (InterProScan ${{ matrix.interproscan }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: example_1
+    strategy:
+      fail-fast: false
+      matrix:
+        # pinned: the release recorded in the submodule
+        # main:   InterProScan's main branch, to catch breaking changes before they are released
+        interproscan: [pinned, main]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Nextflow
+        run: |
+          curl -fsSL -o nextflow "https://github.com/nextflow-io/nextflow/releases/download/v${NXF_VER}/nextflow"
+          chmod +x nextflow
+          sudo mv nextflow /usr/local/bin/
+
+      - name: Check lib/, bin/ and assets/ match the submodule
+        if: matrix.interproscan == 'pinned'
+        run: |
+          ./scripts/sync-interproscan.sh
+          git diff --exit-code -- lib bin assets || {
+            echo "::error::lib/, bin/ or assets/ are out of date. Run ./scripts/sync-interproscan.sh and commit the changes."
+            exit 1
+          }
+
+      - name: Switch to InterProScan main
+        if: matrix.interproscan == 'main'
+        run: |
+          git -C subworkflows/interproscan6 fetch origin main
+          git -C subworkflows/interproscan6 checkout FETCH_HEAD
+          ./scripts/sync-interproscan.sh
+          version=$(sed -n 's/^ *version *= *"\(.*\)"/\1/p' subworkflows/interproscan6/nextflow.config | head -1)
+          echo "IPS_VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Run pipeline
+        run: |
+          extra=()
+          if [[ -n "${IPS_VERSION:-}" ]]; then extra+=(--interproscanVersion "${IPS_VERSION}"); fi
+          nextflow run . -profile docker --interpro "${INTERPRO_RELEASE}" --skipInterproVersionCheck "${extra[@]}"
+
+      - name: Check outputs
+        run: |
+          for f in proteins.faa.tsv proteins.faa.json domain_architectures.tsv signature_counts.tsv; do
+            test -s "results/${f}" || { echo "::error::Missing or empty output: results/${f}"; exit 1; }
+          done
+          head -5 results/domain_architectures.tsv
+
+  example-2:
+    name: Example 2 (nextflow run)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: example_2
+    steps:
+      - uses: actions/checkout@v4   # no submodule needed: InterProScan is pulled by `nextflow run`
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Nextflow
+        run: |
+          curl -fsSL -o nextflow "https://github.com/nextflow-io/nextflow/releases/download/v${NXF_VER}/nextflow"
+          chmod +x nextflow
+          sudo mv nextflow /usr/local/bin/
+
+      - name: Run pipeline
+        run: nextflow run . -profile docker --interpro "${INTERPRO_RELEASE}" --skipInterproVersionCheck
+
+      - name: Check outputs
+        run: |
+          for f in proteins.faa.tsv proteins.faa.json domain_architectures.tsv signature_counts.tsv; do
+            test -s "results/${f}" || { echo "::error::Missing or empty output: results/${f}"; exit 1; }
+          done
+          head -5 results/domain_architectures.tsv
