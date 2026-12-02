@@ -4,11 +4,11 @@
  *
  *   FASTA --> RUN_INTERPROSCAN (nextflow run ebi-pf-team/interproscan6) --> SUMMARISE_DOMAINS
  *
- * This is the quick-and-dirty alternative to including InterProScan's workflows (see ../main.nf).
+ * This is the quick-and-dirty alternative to including InterProScan's workflows (see ../example_1).
  * InterProScan runs as a separate Nextflow pipeline, so this pipeline needs no submodule and
  * no copied lib/, bin/ or assets/ files.
  */
-include { SUMMARISE_DOMAINS } from '../modules/summarise_domains'
+include { SUMMARISE_DOMAINS } from './modules/summarise_domains'
 
 process RUN_INTERPROSCAN {
     // No container: this process runs Nextflow on the host, and that inner Nextflow run

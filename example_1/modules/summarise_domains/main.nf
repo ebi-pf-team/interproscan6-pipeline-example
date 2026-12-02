@@ -1,6 +1,6 @@
 /*
  * Example downstream step: summarise the InterProScan TSV output.
- * Shared by both example pipelines (main.nf and nextflow-run/main.nf).
+ * Each example has its own copy of this module, so each example works on its own.
  *
  * The Python script is kept next to this file and staged as an input, so the module
  * works in any pipeline without copying the script into that pipeline's bin/ directory.

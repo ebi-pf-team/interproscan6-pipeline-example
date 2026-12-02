@@ -12,9 +12,12 @@ env:
   NXF_ANSI_LOG: "false"
 
 jobs:
-  run-example:
-    name: Run example (InterProScan ${{ matrix.interproscan }})
+  example-1:
+    name: Example 1 (InterProScan ${{ matrix.interproscan }})
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: example_1
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +62,7 @@ jobs:
         run: |
           extra=()
           if [[ -n "${IPS_VERSION:-}" ]]; then extra+=(--interproscanVersion "${IPS_VERSION}"); fi
-          nextflow run main.nf -profile docker "${extra[@]}"
+          nextflow run . -profile docker "${extra[@]}"
 
       - name: Check outputs
         run: |
@@ -68,13 +71,13 @@ jobs:
           done
           head -5 results/domain_architectures.tsv
 
-  run-nextflow-run-example:
-    name: Run nextflow-run example
+  example-2:
+    name: Example 2 (nextflow run)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: nextflow-run
+        working-directory: example_2
     steps:
       - uses: actions/checkout@v4   # no submodule needed: InterProScan is pulled by `nextflow run`
 
