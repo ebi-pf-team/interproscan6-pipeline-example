@@ -67,3 +67,34 @@ jobs:
             test -s "results/${f}" || { echo "::error::Missing or empty output: results/${f}"; exit 1; }
           done
           head -5 results/domain_architectures.tsv
+
+  run-nextflow-run-example:
+    name: Run nextflow-run example
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nextflow-run
+    steps:
+      - uses: actions/checkout@v4   # no submodule needed: InterProScan is pulled by `nextflow run`
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Nextflow
+        run: |
+          curl -fsSL -o nextflow "https://github.com/nextflow-io/nextflow/releases/download/v${NXF_VER}/nextflow"
+          chmod +x nextflow
+          sudo mv nextflow /usr/local/bin/
+
+      - name: Run pipeline
+        run: nextflow run . -profile docker
+
+      - name: Check outputs
+        run: |
+          for f in proteins.faa.tsv proteins.faa.json domain_architectures.tsv signature_counts.tsv; do
+            test -s "results/${f}" || { echo "::error::Missing or empty output: results/${f}"; exit 1; }
+          done
+          head -5 results/domain_architectures.tsv

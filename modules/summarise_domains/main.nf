@@ -1,5 +1,11 @@
-process SUMMARISE_DOMAINS {
-    // Example downstream step: summarise the InterProScan TSV output
+/*
+ * Example downstream step: summarise the InterProScan TSV output.
+ * Shared by both example pipelines (main.nf and nextflow-run/main.nf).
+ *
+ * The Python script is kept next to this file and staged as an input, so the module
+ * works in any pipeline without copying the script into that pipeline's bin/ directory.
+ */
+process SUMMARISE_DOMAINS_PROCESS {
     label     'mem_min'
     label     'time_veryshort'
     container 'python:3.12-slim'
@@ -8,6 +14,7 @@ process SUMMARISE_DOMAINS {
 
     input:
     path tsv
+    path script
 
     output:
     path "domain_architectures.tsv", emit: architectures
@@ -15,6 +22,18 @@ process SUMMARISE_DOMAINS {
 
     script:
     """
-    summarise_domains.py ${tsv}
+    python3 ${script} ${tsv}
     """
+}
+
+workflow SUMMARISE_DOMAINS {
+    take:
+    tsv   // channel: InterProScan TSV output file
+
+    main:
+    SUMMARISE_DOMAINS_PROCESS(tsv, file("${moduleDir}/summarise_domains.py"))
+
+    emit:
+    architectures = SUMMARISE_DOMAINS_PROCESS.out.architectures
+    counts        = SUMMARISE_DOMAINS_PROCESS.out.counts
 }

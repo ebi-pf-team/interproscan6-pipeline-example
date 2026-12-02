@@ -14,14 +14,13 @@ if [[ ! -f "${IPS}/workflows/interproscan.nf" ]]; then
     exit 1
 fi
 
-# lib/ and assets/ only hold InterProScan files, so replace them completely
-rm -rf "${ROOT}/lib" "${ROOT}/assets"
-cp -r "${IPS}/lib" "${ROOT}/lib"
-cp -r "${IPS}/assets" "${ROOT}/assets"
-
-# bin/ also holds this pipeline's own scripts, so only copy InterProScan's scripts into it
-mkdir -p "${ROOT}/bin"
-cp -r "${IPS}/bin/." "${ROOT}/bin/"
+# These directories only hold InterProScan files, so replace them completely.
+# (Keep your own pipeline's scripts out of bin/, or this will delete them: this example
+# stages its downstream script from modules/summarise_domains/ instead.)
+for dir in lib bin assets; do
+    rm -rf "${ROOT:?}/${dir}"
+    cp -r "${IPS}/${dir}" "${ROOT}/${dir}"
+done
 rm -f "${ROOT}/bin/bin.iml"
 
 # TEMPORARY FIX: InterProScan 6.0.3.0 calls Path.toURI() in parseAppsConfig(), which
