@@ -41,6 +41,8 @@ process RUN_INTERPROSCAN {
         --applications ${params.applications} \\
         --formats ${params.formats} \\
         --datadir ${data_dir} \\
+        --interpro ${params.interpro} \\
+        ${params.skipInterproVersionCheck ? '--skip-interpro-version-check' : ''} \\
         ${params.noMatchesApi ? '--no-matches-api' : ''}
     """
 }

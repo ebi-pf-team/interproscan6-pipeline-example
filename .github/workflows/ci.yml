@@ -10,6 +10,10 @@ on:
 env:
   NXF_VER: "25.10.4"
   NXF_ANSI_LOG: "false"
+  # Pin the InterPro release and skip InterProScan's version compatibility check, which downloads
+  # versions.json from the EMBL-EBI FTP site (or the Globus mirror). Those requests can fail from
+  # GitHub's runners. With analyses that need no data, the runs then don't use the download sites.
+  INTERPRO_RELEASE: "111.0"
 
 jobs:
   example-1:
@@ -62,7 +66,7 @@ jobs:
         run: |
           extra=()
           if [[ -n "${IPS_VERSION:-}" ]]; then extra+=(--interproscanVersion "${IPS_VERSION}"); fi
-          nextflow run . -profile docker "${extra[@]}"
+          nextflow run . -profile docker --interpro "${INTERPRO_RELEASE}" --skipInterproVersionCheck "${extra[@]}"
 
       - name: Check outputs
         run: |
@@ -93,7 +97,7 @@ jobs:
           sudo mv nextflow /usr/local/bin/
 
       - name: Run pipeline
-        run: nextflow run . -profile docker
+        run: nextflow run . -profile docker --interpro "${INTERPRO_RELEASE}" --skipInterproVersionCheck
 
       - name: Check outputs
         run: |

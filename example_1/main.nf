@@ -39,7 +39,7 @@ workflow {
         data_dir,
         out_dir.resolve(fasta.name),   // output prefix, e.g. results/proteins.faa
         formats,
-        params.interpro,
+        params.interpro.toString(),    // e.g. "111.0": --interpro 111.0 on the command line is read as a number
         params.interproscanVersion,
         "InterProScan",
         params.noMatchesApi,
